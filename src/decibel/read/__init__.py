@@ -20,6 +20,7 @@ from ._account_overview import (
     SpotPosition,
     VolumeWindow,
 )
+from ._account_volume import AccountVolume, AccountVolumeReader
 from ._base import ReaderDeps
 from ._campaigns import (
     CampaignClaim,
@@ -70,6 +71,14 @@ from ._leaderboard import (
     LeaderboardReader,
     LeaderboardResponse,
     LeaderboardSortKey,
+)
+from ._market_activity import (
+    ActivityFigures,
+    ActivitySeries,
+    ActivityWindowFigures,
+    MarketActivity,
+    MarketActivityReader,
+    MarketActivityRow,
 )
 from ._market_contexts import MarketContext, MarketContextsReader
 from ._market_depth import (
@@ -153,6 +162,7 @@ from ._trading_points import (
     SubaccountPoints,
     TradingPointsReader,
 )
+from ._trending_markets import TrendingMarket, TrendingMarketsReader, TrendingMarketsResponse
 from ._types import (
     ActivateVaultArgs,
     AssetType,
@@ -307,6 +317,7 @@ class DecibelReadDex:
         self._config = config
         self._aptos = aptos
         self.account_overview = AccountOverviewReader(deps)
+        self.account_volume = AccountVolumeReader(deps)
         self.candlesticks = CandlesticksReader(deps)
         self.delegations = DelegationsReader(deps)
         self.leaderboard = LeaderboardReader(deps)
@@ -315,6 +326,8 @@ class DecibelReadDex:
         self.market_depth = MarketDepthReader(deps)
         self.market_trades = MarketTradesReader(deps)
         self.market_contexts = MarketContextsReader(deps)
+        self.market_activity = MarketActivityReader(deps)
+        self.trending_markets = TrendingMarketsReader(deps)
         self.spot_asset_contexts = SpotAssetContextsReader(deps)
         self.portfolio_chart = PortfolioChartReader(deps)
         self.user_positions = UserPositionsReader(deps)
@@ -405,6 +418,14 @@ __all__ = [
     "SOFT_BURN_WARN_RATIO",
     "AccountOverview",
     "AccountOverviewWsMessage",
+    "AccountVolume",
+    "ActivityFigures",
+    "ActivitySeries",
+    "ActivityWindowFigures",
+    "MarketActivity",
+    "MarketActivityRow",
+    "TrendingMarket",
+    "TrendingMarketsResponse",
     "AccountReferral",
     "AccountStreaks",
     "ActivateVaultArgs",

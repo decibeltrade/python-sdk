@@ -267,6 +267,8 @@ read.market_depth.get_by_name(market_name, limit=50, asset_type=AssetTypeName.PE
 read.market_depth.get_by_addr(market_addr, limit=50)
 read.market_trades.get_by_name(market_name, asset_type=AssetTypeName.PERP)
 read.market_contexts.get_all()
+read.market_activity.get_all()          # change, volume and sparkline for every perp market
+read.trending_markets.get_trending_markets()
 read.candlesticks.get_by_name(market_name, interval=interval, start_time=start, end_time=end)
 
 # User data (asset_type: "perp" | "spot" | "all")
@@ -286,6 +288,7 @@ read.user_funding_history.get_by_addr(sub_addr=sub_addr)
 read.user_active_twaps.get_by_addr(sub_addr=sub_addr)
 read.user_twap_history.get_by_addr(sub_addr=sub_addr)
 read.withdraw_queue.get_by_addr(sub_addr=sub_addr)
+read.account_volume.get_by_addr(sub_addr=sub_addr, start_date="2026-11-01", end_date="2026-11-30")
 
 # Points, campaigns & referrals
 read.trading_points.get_by_owner(owner_addr=addr)
