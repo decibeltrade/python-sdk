@@ -1192,3 +1192,137 @@ class TestAccountOverviewSpotBlocks:
         )
         assert overview.secondary_collateral is not None
         assert overview.secondary_collateral[0].haircut_bps == 900.0
+
+
+# ---------------------------------------------------------------------------
+# SPEC — account volume, market activity and trending markets
+# ---------------------------------------------------------------------------
+
+
+class TestVolumeActivityTrendingEndpoints:
+    _VOLUME = {
+        "account": "0x1",
+        "start_date": "2026-10-27",
+        "end_date": "2026-11-26",
+        "volume": "186900",
+        "maker_volume": "60000",
+        "taker_volume": "126900",
+    }
+
+    async def test_account_volume_with_range(
+        self, transport_deps: ReaderDeps, mock_transport: MockTransport
+    ) -> None:
+        from decibel.read._account_volume import AccountVolumeReader
+
+        mock_transport.set_response(self._VOLUME)
+        volume = await AccountVolumeReader(transport_deps).get_by_addr(
+            sub_addr="0x1", start_date="2026-10-27", end_date="2026-11-26"
+        )
+
+        req = mock_transport.captured_requests[0]
+        assert "/api/v1/account_volume" in req.url
+        assert req.params == {
+            "account": "0x1",
+            "start_date": "2026-10-27",
+            "end_date": "2026-11-26",
+        }
+        assert volume.volume == "186900"
+        assert volume.maker_volume == "60000"
+        assert volume.taker_volume == "126900"
+
+    async def test_account_volume_without_range_leaves_window_to_api(
+        self, transport_deps: ReaderDeps, mock_transport: MockTransport
+    ) -> None:
+        from decibel.read._account_volume import AccountVolumeReader
+
+        mock_transport.set_response(self._VOLUME)
+        await AccountVolumeReader(transport_deps).get_by_addr(sub_addr="0x1")
+
+        assert mock_transport.captured_requests[0].params == {"account": "0x1"}
+
+    async def test_account_volume_rejects_half_a_range(
+        self, transport_deps: ReaderDeps, mock_transport: MockTransport
+    ) -> None:
+        from decibel.read._account_volume import AccountVolumeReader
+
+        with pytest.raises(ValueError, match="together"):
+            await AccountVolumeReader(transport_deps).get_by_addr(
+                sub_addr="0x1", start_date="2026-10-27"
+            )
+        assert mock_transport.captured_requests == []
+
+    async def test_market_activity_parses_camel_case(
+        self, transport_deps: ReaderDeps, mock_transport: MockTransport
+    ) -> None:
+        """Like streaks, market_activity serves camelCase keys; unmeasured figures are null."""
+        from decibel.read._market_activity import MarketActivityReader
+
+        mock_transport.set_response(
+            {
+                "producedAt": 1_764_000_000_000,
+                "intervalMs": 3_600_000,
+                "seriesDays": 7,
+                "windowDays": 1,
+                "markets": {
+                    "BTC/USD": {
+                        "figures": {
+                            "windows": {
+                                "24h": {
+                                    "changePct": 2.5,
+                                    "dollarVolume": 1_250_000.0,
+                                    "priorDollarVolume": None,
+                                    "multiple": None,
+                                }
+                            },
+                            "lastCloseMs": 1_763_996_400_000,
+                            "firstCloseMs": None,
+                            "rows": 168,
+                        },
+                        "series": {"t0": 1_763_395_200_000, "o": [0, 1, 2], "c": [1.0, 1.5, 2.0]},
+                    },
+                    "NEW/USD": {
+                        "figures": {
+                            "windows": {},
+                            "lastCloseMs": None,
+                            "firstCloseMs": None,
+                            "rows": 0,
+                        },
+                        "series": None,
+                    },
+                },
+            }
+        )
+        activity = await MarketActivityReader(transport_deps).get_all()
+
+        req = mock_transport.captured_requests[0]
+        assert req.url.endswith("/api/v1/market_activity")
+        assert req.params is None
+        assert activity.interval_ms == 3_600_000
+        btc = activity.markets["BTC/USD"]
+        window = btc.figures.windows["24h"]
+        assert window.change_pct == 2.5
+        assert window.prior_dollar_volume is None
+        assert btc.series is not None
+        assert btc.series.o == [0, 1, 2]
+        assert activity.markets["NEW/USD"].series is None
+
+    async def test_trending_markets_endpoint(
+        self, transport_deps: ReaderDeps, mock_transport: MockTransport
+    ) -> None:
+        from decibel.read._trending_markets import TrendingMarketsReader
+
+        mock_transport.set_response(
+            {
+                "markets": [
+                    {"market_addr": "0xbtc", "rank": 1, "is_new": False},
+                    {"market_addr": "0xnew", "rank": 2, "is_new": True},
+                ]
+            }
+        )
+        trending = await TrendingMarketsReader(transport_deps).get_trending_markets()
+
+        req = mock_transport.captured_requests[0]
+        assert req.url.endswith("/api/v1/trending_markets")
+        assert req.params is None
+        assert [m.market_addr for m in trending.markets] == ["0xbtc", "0xnew"]
+        assert trending.markets[1].is_new is True

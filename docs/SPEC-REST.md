@@ -1352,10 +1352,103 @@ GET /api/v1/streaks/account
 ```
 
 **Notes:**
-- This is the **only** endpoint in the API that serves camelCase keys. The SDK aliases them to
-  snake_case so its surface stays uniform.
+- This endpoint and `market_activity` (Section 8.9) are the only ones that serve camelCase keys.
+  The SDK aliases them to snake_case so its surface stays uniform.
 - `qualifyingDates` are UTC `YYYY-MM-DD` strings.
 - Grace days let a streak survive a missed day; `graceDaysAvailable` is what remains.
+
+---
+
+### 8.8 Get Account Volume
+
+```
+GET /api/v1/account_volume
+```
+
+**Query Parameters:**
+
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| `account` | string | Yes | Subaccount address |
+| `start_date` | string | No | First day, UTC `YYYY-MM-DD`. Send with `end_date` |
+| `end_date` | string | No | Last day, inclusive, UTC `YYYY-MM-DD` |
+
+**Response:** `200 OK`
+```json
+{
+  "account": "0x...",
+  "start_date": "2026-10-27",
+  "end_date": "2026-11-26",
+  "volume": "186900",
+  "maker_volume": "60000",
+  "taker_volume": "126900"
+}
+```
+
+**Notes:**
+- Without a range the API picks the window; `start_date` and `end_date` in the response say which.
+- Volumes are decimal strings. The SDK raises `ValueError` if only one of the two dates is given.
+
+---
+
+### 8.9 Get Market Activity
+
+```
+GET /api/v1/market_activity
+```
+
+**Query Parameters:** None
+
+**Response:** `200 OK`
+```json
+{
+  "producedAt": 1764000000000,
+  "intervalMs": 3600000,
+  "seriesDays": 7,
+  "windowDays": 1,
+  "markets": {
+    "BTC/USD": {
+      "figures": {
+        "windows": {
+          "24h": { "changePct": 2.5, "dollarVolume": 1250000.0, "priorDollarVolume": null, "multiple": null }
+        },
+        "lastCloseMs": 1763996400000,
+        "firstCloseMs": null,
+        "rows": 168
+      },
+      "series": { "t0": 1763395200000, "o": [0, 1, 2], "c": [1.0, 1.5, 2.0] }
+    }
+  }
+}
+```
+
+**Notes:**
+- One read covers every perp market, keyed by market name; fetch once and share it.
+- camelCase keys, aliased to snake_case by the SDK. An unmeasured figure is `null`, never `0`.
+- `series` is a compressed sparkline: a start time `t0` and per-point offsets `o` in whole hours,
+  with closes in `c`. It is `null` when there is no data.
+
+---
+
+### 8.10 Get Trending Markets
+
+```
+GET /api/v1/trending_markets
+```
+
+**Query Parameters:** None
+
+**Response:** `200 OK`
+```json
+{
+  "markets": [
+    { "market_addr": "0x...", "rank": 1, "is_new": false }
+  ]
+}
+```
+
+**Notes:**
+- A server-curated list covering perp and spot markets, already ranked.
 
 ---
 

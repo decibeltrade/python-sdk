@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **New readers** ported from the TypeScript SDK: `account_volume` (`get_by_addr`, optionally over
+  an inclusive UTC date range), `market_activity` (`get_all`: price change, dollar volume and a
+  sparkline for every perp market) and `trending_markets` (`get_trending_markets`).
+
 ## [0.3.0] - 2026-08-19
 
 Brings the Python SDK to parity with the TypeScript SDK: spot trading plus the readers and write
